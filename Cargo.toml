@@ -1,0 +1,17 @@
+[package]
+name = "vertigo-markup-toolbar"
+version = "0.1.0"
+authors = ["Michał Pokrywka <wolfmoon@o2.pl>"]
+description = "Formatting toolbar for a Markdown or HTML textarea in Vertigo"
+keywords = ["wasm", "web", "markdown", "editor", "toolbar"]
+homepage = "https://vertigo.znoj.pl"
+repository = "https://github.com/vertigo-web/vertigo-markup-toolbar"
+documentation = "https://docs.rs/vertigo-markup-toolbar/"
+categories = ["gui", "wasm", "web-programming", "text-editors"]
+license = "MIT OR Apache-2.0"
+edition = "2024"
+
+[dependencies]
+vertigo = "0.15"
+# Tables with merged cells (`table_spans`), the syntax a vertigo-cmark preview renders
+vertigo-cmark = { version = "0.1.7", default-features = false }
