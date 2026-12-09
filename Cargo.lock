@@ -553,9 +553,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vertigo"
-version = "0.15.1"
+version = "0.15.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "231e8daa5c4f29ad6b187f73110948f9966422d3a00d5f8d882e3ff631cf26b1"
+checksum = "9582f5e29a4377e66f2668cf0f5f547cb0672a0acc7f11d83cd9f9ef5c6024dc"
 dependencies = [
  "base64",
  "log",
@@ -574,9 +574,9 @@ dependencies = [
 
 [[package]]
 name = "vertigo-macro"
-version = "0.15.1"
+version = "0.15.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74d181b12bb62275f2c00d742ddfa7d8f9ab9e325545719686f8ac2a2633afe0"
+checksum = "b50729840d6dcdcf011617133a51e2d94fb8527df344d699c03998387f418e2c"
 dependencies = [
  "base64",
  "crc",

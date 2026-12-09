@@ -12,6 +12,6 @@ license = "MIT OR Apache-2.0"
 edition = "2024"
 
 [dependencies]
-vertigo = "0.15"
+vertigo = "0.15.2"
 # Tables with merged cells (`table_spans`), the syntax a vertigo-cmark preview renders
 vertigo-cmark = { version = "0.1.7", default-features = false }
