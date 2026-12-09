@@ -99,13 +99,15 @@ impl Toolbar {
     /// For the field's `on_key_down`: what typing does besides putting the key in — for now
     /// [`EditOptions::replacements`](crate::edit::EditOptions::replacements), as one step of
     /// undo, followed by [`Toolbar::on_change`]. Gives `true` when the toolbar typed the key
-    /// itself, so the browser doesn't.
+    /// itself, so the browser doesn't. The keys of an input method, f. ex. a space choosing
+    /// a word written in Chinese, are left to it.
     pub fn on_key_down(&self) -> impl Fn(KeyDownEvent) -> bool + use<> {
         let toolbar = self.clone();
         move |event: KeyDownEvent| {
             // only a space can do anything — reading the field on every key would copy its whole
             // text each time
             if event.key != " "
+                || event.is_composing
                 || event.ctrl_key
                 || event.alt_key
                 || event.meta_key
@@ -134,7 +136,12 @@ impl Toolbar {
     }
 
     pub fn render(&self) -> DomNode {
-        let state = Rc::new(State {
+        self.state().render()
+    }
+
+    /// What the toolbar keeps while it's on the page: the panel open and its fields.
+    fn state(&self) -> Rc<State> {
+        Rc::new(State {
             toolbar: self.clone(),
             panel: Value::default(),
             color: Value::default(),
@@ -146,8 +153,7 @@ impl Toolbar {
             image_align: Value::default(),
             table: Value::new(table::TableEdit::default()),
             quotation: Value::default(),
-        });
-        state.render()
+        })
     }
 }
 
@@ -539,6 +545,7 @@ impl State {
         let on_key_down = {
             let (state, insert) = (self.clone(), insert.clone());
             move |event: KeyDownEvent| match event.key.as_str() {
+                _ if event.is_composing => false,
                 "Enter" if event.ctrl_key || event.meta_key => {
                     insert();
                     true
@@ -610,13 +617,15 @@ impl State {
     }
 
     /// Keys in a field of a panel: Enter does what the panel is for — instead of sending the form
-    /// the toolbar stands in — and Esc closes the panel.
+    /// the toolbar stands in — and Esc closes the panel. The keys of an input method, f. ex. Enter
+    /// confirming a word written in Japanese or Esc dropping it, are left to it.
     fn panel_keys(
         self: &Rc<Self>,
         on_enter: Rc<dyn Fn()>,
     ) -> impl Fn(KeyDownEvent) -> bool + use<> {
         let state = self.clone();
         move |event: KeyDownEvent| match event.key.as_str() {
+            _ if event.is_composing => false,
             "Enter" => {
                 on_enter();
                 true
@@ -718,5 +727,45 @@ fn align_from(name: &str) -> Align {
         "left" => Align::Left,
         "right" => Align::Right,
         _ => Align::Center,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use vertigo::{KeyboardEvent, dom_element};
+
+    use super::*;
+
+    fn key(key: &str, is_composing: bool) -> KeyboardEvent {
+        KeyboardEvent {
+            key: key.to_string(),
+            is_composing,
+            ..KeyboardEvent::default()
+        }
+    }
+
+    #[test]
+    fn a_panel_leaves_the_keys_of_an_input_method_to_it() {
+        let field = dom_element! { <textarea /> };
+        let state = Toolbar::new(field.get_ref(), Syntax::Markdown, Config::default()).state();
+        state.panel.set(Some(Panel::Link));
+        let entered = Rc::new(Cell::new(0));
+        let keys = state.panel_keys(Rc::new({
+            let entered = entered.clone();
+            move || entered.set(entered.get() + 1)
+        }));
+        let panel = || transaction(|context| state.panel.get(context));
+
+        // Enter confirming a word, Esc dropping it
+        assert!(!keys(key("Enter", true)));
+        assert!(!keys(key("Escape", true)));
+        assert_eq!((entered.get(), panel()), (0, Some(Panel::Link)));
+
+        assert!(keys(key("Enter", false)));
+        assert_eq!(entered.get(), 1);
+        assert!(keys(key("Escape", false)));
+        assert_eq!(panel(), None);
     }
 }
