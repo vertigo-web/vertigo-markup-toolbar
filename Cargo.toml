@@ -15,3 +15,7 @@ edition = "2024"
 vertigo = "0.15"
 # Tables with merged cells (`table_spans`), the syntax a vertigo-cmark preview renders
 vertigo-cmark = { version = "0.1.7", default-features = false }
+
+# `KeyboardEvent::is_composing`, not released yet
+[patch.crates-io]
+vertigo = { git = "https://github.com/vertigo-web/vertigo", branch = "keyboard-is-composing" }

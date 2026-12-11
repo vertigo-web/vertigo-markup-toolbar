@@ -554,8 +554,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vertigo"
 version = "0.15.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "231e8daa5c4f29ad6b187f73110948f9966422d3a00d5f8d882e3ff631cf26b1"
+source = "git+https://github.com/vertigo-web/vertigo?branch=keyboard-is-composing#cd2f3533de40548fabbfc0f43a28cff4470f5af3"
 dependencies = [
  "base64",
  "log",
@@ -575,8 +574,7 @@ dependencies = [
 [[package]]
 name = "vertigo-macro"
 version = "0.15.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74d181b12bb62275f2c00d742ddfa7d8f9ab9e325545719686f8ac2a2633afe0"
+source = "git+https://github.com/vertigo-web/vertigo?branch=keyboard-is-composing#cd2f3533de40548fabbfc0f43a28cff4470f5af3"
 dependencies = [
  "base64",
  "crc",
