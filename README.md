@@ -54,7 +54,9 @@ The toolbar needs JavaScript, so in server-side rendering it comes out hidden
 - `marks` - marks over parts of the text of a field, f. ex. spelling mistakes, in a layer that
   scrolls with the field's text.
 - `Toolbar` - the Vertigo component: the buttons, small panels for colour, link, image, table and
-  a quotation to paste, a line for messages, and a page's own buttons (`Button::Custom`).
+  a quotation to paste, a line for messages, and a page's own buttons (`Button::Custom`). A page
+  can add its own way to find an image to the image panel (`Toolbar::on_find_image`), f. ex.
+  a window with the images on its server, and learn what each button did (`Toolbar::on_tool`).
 
 Texts, the set of buttons, quotation marks, the colour palette, image classes and the look
 (`ToolbarStyle`) come from `Config`. `Config::default()` is English, `Config::polish()` Polish.

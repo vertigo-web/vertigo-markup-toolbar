@@ -9,8 +9,8 @@ mod texts;
 use std::rc::Rc;
 
 use vertigo::{
-    ClickEvent, Css, DomElementRef, DomNode, KeyDownEvent, Value, dom, dom_element, get_driver,
-    transaction,
+    ClickEvent, Css, DomElement, DomElementRef, DomNode, KeyDownEvent, Value, dom, dom_element,
+    get_driver, transaction,
 };
 
 pub use config::{Button, Config, Swatch};
@@ -25,6 +25,29 @@ use crate::{
 /// Called with the toolbar and the label of the [`Button::Custom`] clicked.
 type OnCustom = Rc<dyn Fn(&Toolbar, &'static str)>;
 
+/// Called with what a button or a panel has just done to the text.
+type OnTool = Rc<dyn Fn(&Tool)>;
+
+/// The open image panel, for [`Toolbar::on_find_image`]: the page puts the image it finds into
+/// the panel's fields, and the person inserts it from there, with a width and a position.
+#[derive(Clone)]
+pub struct ImagePanel {
+    url: Value<String>,
+    caption: Value<String>,
+}
+
+impl ImagePanel {
+    /// `url` in the field of the address, instead of what is there.
+    pub fn set_url(&self, url: impl Into<String>) {
+        self.url.set(url.into());
+    }
+
+    /// `caption` in the field of the caption, instead of what is there.
+    pub fn set_caption(&self, caption: impl Into<String>) {
+        self.caption.set(caption.into());
+    }
+}
+
 /// Formatting buttons for a `<textarea>` — see the crate's description.
 #[derive(Clone)]
 pub struct Toolbar {
@@ -33,6 +56,8 @@ pub struct Toolbar {
     config: Rc<Config>,
     on_change: Option<Rc<dyn Fn(String)>>,
     on_custom: Option<OnCustom>,
+    on_find_image: Option<Rc<dyn Fn(ImagePanel)>>,
+    on_tool: Option<OnTool>,
     /// The line for messages — of the buttons and of the page ([`Toolbar::say`]).
     message: Value<Option<String>>,
 }
@@ -46,6 +71,8 @@ impl Toolbar {
             config: Rc::new(config),
             on_change: None,
             on_custom: None,
+            on_find_image: None,
+            on_tool: None,
             message: Value::default(),
         }
     }
@@ -55,6 +82,22 @@ impl Toolbar {
     /// [`Toolbar::say`]) — and the button's label.
     pub fn on_custom(mut self, on_custom: impl Fn(&Toolbar, &'static str) + 'static) -> Self {
         self.on_custom = Some(Rc::new(on_custom));
+        self
+    }
+
+    /// A page's own way to find an image, f. ex. a window with the images on its server: the
+    /// image panel gets a button by the address ([`Texts::image_find`]), and a click on it calls
+    /// `on_find_image` with the panel, to put the address of the image found in it
+    /// ([`ImagePanel::set_url`]).
+    pub fn on_find_image(mut self, on_find_image: impl Fn(ImagePanel) + 'static) -> Self {
+        self.on_find_image = Some(Rc::new(on_find_image));
+        self
+    }
+
+    /// Called with what a button or a panel has just done to the text, after
+    /// [`Toolbar::on_change`] — f. ex. to note the images put in ([`Tool::Image`]).
+    pub fn on_tool(mut self, on_tool: impl Fn(&Tool) + 'static) -> Self {
+        self.on_tool = Some(Rc::new(on_tool));
         self
     }
 
@@ -220,7 +263,20 @@ impl State {
         if let Some(on_change) = &self.toolbar.on_change {
             on_change(new_text);
         }
+        if let Some(on_tool) = &self.toolbar.on_tool {
+            on_tool(&tool);
+        }
         true
+    }
+
+    /// The page's way to find an image, with the image panel to put it in.
+    fn find_image(&self) {
+        if let Some(on_find_image) = &self.toolbar.on_find_image {
+            on_find_image(ImagePanel {
+                url: self.image_url.clone(),
+                caption: self.image_caption.clone(),
+            });
+        }
     }
 
     /// The tool from a panel — the panel closes once it has changed the text.
@@ -512,9 +568,16 @@ impl State {
             })
         };
 
+        let find = self.toolbar.on_find_image.is_some().then(|| {
+            let state = self.clone();
+            self.panel_button(texts.image_find.label, move |_| state.find_image())
+                .attr("title", texts.image_find.title)
+        });
+
         dom! {
             <div class="markup-toolbar-panel" css={self.style().panel.clone()}>
                 {self.text_field(texts.image_url, &self.image_url, "https://", insert.clone())}
+                {..find}
                 {self.text_field(texts.image_caption, &self.image_caption, "", insert.clone())}
                 {width}
                 {align}
@@ -587,6 +650,7 @@ impl State {
 
     /// A text field of a panel. Enter does what the panel is for — instead of sending the form
     /// the toolbar stands in — and Esc closes the panel. No `name`, so the form doesn't send it.
+    /// It follows `value`, which the page may change too ([`ImagePanel`]).
     fn text_field(
         self: &Rc<Self>,
         label: &'static str,
@@ -594,7 +658,7 @@ impl State {
         placeholder: &'static str,
         on_enter: Rc<dyn Fn()>,
     ) -> DomNode {
-        let current = transaction(|context| value.get(context));
+        let current = value.to_computed();
         let on_input = {
             let value = value.clone();
             move |text: String| value.set(text)
@@ -666,8 +730,8 @@ impl State {
         &self,
         label: &'static str,
         on_click: impl Fn(ClickEvent) + 'static,
-    ) -> DomNode {
-        dom! {
+    ) -> DomElement {
+        dom_element! {
             <button
                 type="button"
                 class="markup-toolbar-button"
@@ -702,6 +766,7 @@ impl State {
     fn close_button(self: &Rc<Self>) -> DomNode {
         let state = self.clone();
         self.panel_button(self.texts().cancel, move |_| state.panel.set(None))
+            .into()
     }
 }
 
@@ -744,6 +809,42 @@ mod tests {
             is_composing,
             ..KeyboardEvent::default()
         }
+    }
+
+    #[test]
+    fn the_page_puts_the_image_it_finds_in_the_image_panel() {
+        let found = Rc::new(std::cell::RefCell::new(None));
+        let field = dom_element! { <textarea /> };
+        let toolbar = Toolbar::new(field.get_ref(), Syntax::Markdown, Config::default())
+            .on_find_image({
+                let found = found.clone();
+                move |panel| *found.borrow_mut() = Some(panel)
+            });
+        let state = toolbar.state();
+        state.find_image();
+
+        let panel = found
+            .borrow_mut()
+            .take()
+            .expect("the page was asked to find an image");
+        panel.set_url("/images/cat.jpg");
+        panel.set_caption("A cat");
+        let fields = transaction(|context| {
+            (
+                state.image_url.get(context),
+                state.image_caption.get(context),
+            )
+        });
+        assert_eq!(fields, ("/images/cat.jpg".to_string(), "A cat".to_string()));
+    }
+
+    #[test]
+    fn without_a_way_to_find_images_nothing_is_asked() {
+        let field = dom_element! { <textarea /> };
+        let state = Toolbar::new(field.get_ref(), Syntax::Markdown, Config::default()).state();
+        // no callback, no panic, the fields as they were
+        state.find_image();
+        assert_eq!(transaction(|context| state.image_url.get(context)), "");
     }
 
     #[test]

@@ -35,6 +35,9 @@ pub struct Texts {
     pub link_url: &'static str,
     pub link_text: &'static str,
     pub image_url: &'static str,
+    /// The button by the image address that calls
+    /// [`Toolbar::on_find_image`](crate::Toolbar::on_find_image) — only with it.
+    pub image_find: ButtonText,
     pub image_caption: &'static str,
     pub image_width: &'static str,
     pub image_align: &'static str,
@@ -148,6 +151,10 @@ impl Texts {
             link_url: "Address",
             link_text: "Text",
             image_url: "Image address",
+            image_find: ButtonText {
+                label: "Choose…",
+                title: "Choose one of the site's images",
+            },
             image_caption: "Caption (optional)",
             image_width: "Width",
             image_align: "Position",
@@ -250,6 +257,10 @@ impl Texts {
             link_url: "Adres",
             link_text: "Tekst linku",
             image_url: "Adres obrazka",
+            image_find: ButtonText {
+                label: "Wybierz…",
+                title: "Wybierz jeden z obrazków strony",
+            },
             image_caption: "Podpis (nieobowiązkowy)",
             image_width: "Szerokość",
             image_align: "Położenie",

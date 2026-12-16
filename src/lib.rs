@@ -20,7 +20,9 @@
 //! - [`Toolbar`] — the Vertigo component: the buttons, small panels for colour, link, image,
 //!   table and a quotation to paste, and a line for messages; a page's own buttons too
 //!   ([`Button::Custom`]), which can read the text, put another in its place as one step of
-//!   undo and say something in that line; and, on the field's `on_key_down`, words replaced as they
+//!   undo and say something in that line; a page's own way to find an image for the image panel
+//!   ([`Toolbar::on_find_image`]), f. ex. a window with the images on its server, and what each
+//!   button did to the text ([`Toolbar::on_tool`]); and, on the field's `on_key_down`, words replaced as they
 //!   are typed (`--` and a space giving a dash, with [`edit::EditOptions::replacements`]). Texts, the set of buttons, quotation marks, the colour palette,
 //!   image classes and the look ([`ToolbarStyle`], like `CMarkStyle` in vertigo-cmark) come from
 //!   [`Config`].
@@ -74,4 +76,4 @@ pub mod marks;
 pub mod textarea;
 mod toolbar;
 
-pub use toolbar::{Button, ButtonText, Config, Swatch, Texts, Toolbar, ToolbarStyle};
+pub use toolbar::{Button, ButtonText, Config, ImagePanel, Swatch, Texts, Toolbar, ToolbarStyle};
